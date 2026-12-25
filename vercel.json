@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node site-kit/build-above-all.mjs",
+  "outputDirectory": "site-kit/dist/above-all"
+}

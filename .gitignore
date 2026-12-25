@@ -1,0 +1,15 @@
+# built by Vercel on every push
+site-kit/dist/
+
+# spare stock footage from the kit, not used on this site
+site-kit/stock/
+
+# local only
+.claude/
+.vercel/
+research/
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
