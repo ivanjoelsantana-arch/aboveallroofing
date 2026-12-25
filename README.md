@@ -15,6 +15,7 @@ Every push to `main` is built and published by Vercel automatically.
 | Styles | `site-kit/templates/above-all.css` |
 | Animations and behaviour | `site-kit/templates/above-all.client.js` |
 | Photos, clips and logos | `site-kit/work/above-all/` |
+| Smaller clips for phones and tablets | `site-kit/work/above-all/video/m/` (same file names, 720 px wide) |
 
 ## Preview on your computer
 

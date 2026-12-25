@@ -5,6 +5,7 @@
   const $ = (s, e = D) => e.querySelector(s), $$ = (s, e = D) => [...e.querySelectorAll(s)];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const touch = root.classList.contains('touch');   // phones and tablets: see the touch section of above-all.css
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const out = t => 1 - Math.pow(1 - clamp(t), 4);
@@ -12,6 +13,10 @@
   const lenis = () => window.__lenis;
   const DPR = Math.min(devicePixelRatio || 1, 2);
   const fit = (cv, ctx) => { const r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); return [r.width, r.height]; };
+  // the tall viewport height. On phones it stays put while the address bar slides away, so pinned scenes never jump
+  const tall = (() => { if (!touch) return () => innerHeight; const e = D.createElement('div'); e.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;width:0;height:100vh;height:100lvh'; D.body.appendChild(e); let h = e.offsetHeight; onWidth(() => { h = e.offsetHeight; }); return () => h; })();
+  // phones fire "resize" every time the address bar moves; only a real change of width matters
+  function onWidth(fn) { let w = innerWidth; addEventListener('resize', () => { if (touch && innerWidth === w) return; w = innerWidth; fn(); }); }
   // runs fn every frame, only while el is on screen
   const whileSeen = (el, fn, margin = '0px') => {
     let on = false, id = 0;
@@ -109,42 +114,84 @@
   })();
 
   /* ------------------------------------------------------------------ scroll progress -> --p */
-  const tracked = $$('[data-p]').map(el => ({ el, mode: el.dataset.p, last: -1 }));
+  const all = $$('[data-p]').map(el => ({ el, mode: el.dataset.p, last: -1 }));
+  // on touch only the three pinned scenes follow the finger; everything else plays once when it comes into view
+  const tracked = touch ? all.filter(k => k.mode === 'pin') : all;
+  if (touch) {
+    const once = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.style.setProperty('--p', 1); once.unobserve(e.target); } }), { rootMargin: '0px 0px -18% 0px' });
+    all.filter(k => k.mode === 'in' || k.mode === 'through').forEach(k => { k.el.style.setProperty('--p', reduce ? 1 : 0); if (!reduce) once.observe(k.el); });
+  }
   const climb = $('#climb'), climbPin = $('.climb-pin'), stack = $('#stack3'), layers = $$('.ly'), names = $$('.stack-l li');
-  const bar = $('#bar'), mbar = $('#mbar'), lits = $$('.lit'), form = $('#form');
+  const films = layers.map(l => $('video', l));
+  const bar = $('#bar'), mbar = $('#mbar'), form = $('#form'), prog = $('.sprog');
+  let lits = $$('.lit');
+  const shots = $$('.shot');
+  // touch: a sheet that has landed needs no cut-out edge, and one that is fully covered (or still far off) needs no drawing
+  const css = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; };
+  const sheet = (el, t, hide) => { css(el, 'clipPath', t >= 1 ? 'none' : ''); css(el, 'visibility', hide ? 'hidden' : ''); };
+  const flip = (el, c, on) => { if (el.classList.contains(c) !== on) el.classList.toggle(c, on); };
   function measure() {
-    const vh = innerHeight;
-    for (const k of tracked) {
-      const r = k.el.getBoundingClientRect(); let p;
+    // read everything first, then write: mixing the two makes the browser redo its layout many times per frame
+    const vh = tall(), y = scrollY, rects = tracked.map(k => k.el.getBoundingClientRect());
+    const f = mbar && form.getBoundingClientRect(), litOn = lits.filter(l => l.getBoundingClientRect().top < vh * .74);
+    const room = touch && prog ? root.scrollHeight - innerHeight : 0;
+    tracked.forEach((k, j) => {
+      const r = rects[j]; let p;
       if (k.mode === 'pin') p = clamp(-r.top / Math.max(1, r.height - vh));
       else if (k.mode === 'pin0') p = clamp(-r.top / r.height);
       else if (k.mode === 'in') p = r.top > vh * 1.2 ? 0 : clamp((vh * .94 - r.top) / Math.max(vh * .62, Math.min(r.height, vh * .9) * .82));
       else p = clamp((vh - r.top) / (vh + r.height));
       if (reduce && k.mode !== 'through') p = k.mode === 'pin0' ? 0 : 1;
-      if (Math.abs(p - k.last) < .0004) continue;
+      const near = r.top < vh * 1.4 && r.bottom > 0;
+      if (k.el === stack && k.near !== near) k.near = near; else if (Math.abs(p - k.last) < .0004) return;
       k.last = p; k.el.style.setProperty('--p', p.toFixed(4));
       if (k.el === climb) {
         const a = clamp((p - .16) / .26), b = clamp((p - .56) / .26);
         climbPin.style.setProperty('--p2', reduce ? 1 : a.toFixed(4)); climbPin.style.setProperty('--p3', reduce ? 1 : b.toFixed(4));
-        climbPin.dataset.s = b > .55 ? 3 : a > .55 ? 2 : 1;
+        if (touch && !reduce) { sheet(shots[0], 1, a >= 1); sheet(shots[1], a, b >= 1); sheet(shots[2], b, false); }
+        const s = b > .55 ? '3' : a > .55 ? '2' : '1'; if (climbPin.dataset.s !== s) climbPin.dataset.s = s;
       }
       if (k.el === stack) {
         // each layer is laid from the eave up; the one beneath sinks back a little as it is covered
         const n = layers.length, step = 1 / (n - .35); let now = 0;
         const v = layers.map((l, i) => reduce ? 1 : i ? ease(clamp((p - i * step + step * .34) / (step * .62))) : 1);
-        layers.forEach((l, i) => { l.style.setProperty('--l', v[i].toFixed(4)); l.style.setProperty('--c', reduce ? 0 : (v[i + 1] || 0).toFixed(3)); if (v[i] > .45) now = i; });
-        names.forEach((e, i) => { e.classList.toggle('on', i <= now); e.classList.toggle('now', i === now); });
-        if (!reduce) { const near = r.top < vh * 1.4 && r.bottom > 0; layers.forEach((l, i) => { const f = $('video', l), on = near && (i === now || i === now + 1 || (v[i] > 0 && !(v[i + 1] >= 1))); if (on && f.paused) { f.muted = true; const q = f.play(); q && q.catch(() => 0); } else if (!on && !f.paused) f.pause(); }); }
+        v.forEach((x, i) => { if (x > .45) now = i; });
+        layers.forEach((l, i) => {
+          l.style.setProperty('--l', v[i].toFixed(4)); if (!touch) l.style.setProperty('--c', reduce ? 0 : (v[i + 1] || 0).toFixed(3));
+          const live = i === now || i === now + 1 || (v[i] > 0 && !(v[i + 1] >= 1));
+          if (reduce) return;
+          if (touch) { sheet(l, v[i], !live || v[i + 1] >= 1); want(films[i], near && i === now); }
+          else want(films[i], near && live);
+        });
+        names.forEach((e, i) => { flip(e, 'on', i <= now); flip(e, 'now', i === now); });
       }
-    }
-    const y = scrollY;
-    bar.classList.toggle('solid', y > vh * .72);
-    if (mbar) { const f = form.getBoundingClientRect(); mbar.classList.toggle('show', y > vh * .7 && !(f.top < vh * .8 && f.bottom > 60)); }
-    for (const l of lits) l.classList.toggle('on', l.getBoundingClientRect().top < vh * .74);
+    });
+    flip(bar, 'solid', y > vh * .72);
+    if (mbar) flip(mbar, 'show', y > vh * .7 && !(f.top < vh * .8 && f.bottom > 60));
+    if (touch) { litOn.forEach(l => l.classList.add('on')); if (litOn.length) lits = lits.filter(l => !litOn.includes(l)); if (room > 0) prog.style.transform = `scaleX(${clamp(y / room).toFixed(4)})`; }
+    else lits.forEach(l => flip(l, 'on', litOn.includes(l)));
   }
   let queued = false;
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; measure(); }); } };
-  addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); addEventListener('load', queue); measure();
+
+  /* ------------------------------------------------------------------ videos: play only when seen
+     On touch they also get a smaller file, and wait for a calm moment to start, so a clip never spins up mid-flick. */
+  const wanted = new Set(); let speed = 0, sy = scrollY, st = 0, calmId = 0;
+  if (touch) $$('video').forEach(v => { v.src = v.getAttribute('src').replace('video/', 'video/m/'); });
+  const start = v => { if (v.paused) { v.muted = true; const q = v.play(); q && q.catch(() => 0); } };
+  const pump = () => { if (!touch || speed < .5) wanted.forEach(start); };
+  function want(v, on) { if (on) { if (!wanted.has(v)) { wanted.add(v); pump(); } } else if (wanted.delete(v) || !v.paused) v.pause(); }
+  if (!reduce) {
+    const vio = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting: on }) => want(v, on && !(v.hasAttribute('data-once') && v.ended))), { threshold: .35 });
+    $$('video:not([data-manual])').forEach(v => { vio.observe(v); if (v.hasAttribute('data-once')) v.addEventListener('ended', () => wanted.delete(v)); });
+  }
+  const calmJobs = [];   // heavy one-off work that waits until the finger rests
+  addEventListener('scroll', () => {
+    queue(); if (!touch) return;
+    const t = performance.now(), y = scrollY; speed = Math.abs(y - sy) / Math.max(1, t - st); sy = y; st = t;
+    clearTimeout(calmId); calmId = setTimeout(() => { speed = 0; pump(); calmJobs.forEach(j => j()); }, 150);
+  }, { passive: true });
+  addEventListener('resize', queue); addEventListener('load', queue); measure();
 
   /* ------------------------------------------------------------------ anchors */
   D.addEventListener('click', e => {
@@ -157,17 +204,17 @@
     history.replaceState(null, '', a.getAttribute('href'));
   });
 
-  /* ------------------------------------------------------------------ videos: play only when seen */
-  const vio = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting: on }) => {
-    if (reduce) return;
-    if (on && !(v.hasAttribute('data-once') && v.ended)) { v.muted = true; const p = v.play(); p && p.catch(() => 0); } else if (!on) v.pause();
-  }), { threshold: .35 });
-  $$('video:not([data-manual])').forEach(v => vio.observe(v));
-
   /* ------------------------------------------------------------------ map: scrolling past it never triggers
      Google's "use ⌘ + scroll" notice. The map lets go while the page scrolls and is live again once the mouse moves. */
   (function map() {
-    const f = $('#map iframe'); if (!f || !fine) return;
+    const f = $('#map iframe'); if (!f) return;
+    if (touch) {   // Google Maps is heavy to start, so on touch it loads while the page is still, not mid-scroll
+      const src = f.src; f.removeAttribute('src');
+      const job = () => { if (f.src || f.getBoundingClientRect().top > innerHeight * 2.5) return; f.loading = 'eager'; f.src = src; };
+      calmJobs.push(job); setInterval(() => { if (!f.src && speed === 0) job(); }, 1500);
+      return;
+    }
+    if (!fine) return;
     let x = -1, y = -1;
     addEventListener('scroll', () => { f.style.pointerEvents = 'none'; }, { passive: true });
     addEventListener('mousemove', e => { if (e.clientX !== x || e.clientY !== y) { x = e.clientX; y = e.clientY; f.style.pointerEvents = ''; } }, { passive: true });
@@ -177,6 +224,14 @@
   (function snow() {
     const cv = $('.snow'); if (!cv || reduce) return;
     const g = cv.getContext('2d'); let w, h, f;
+    if (touch) {   // drawn once as a double-height sheet; the graphics chip slides it down (see .touch .snow)
+      const draw = () => {
+        const r = cv.getBoundingClientRect(), k = r.width > 700 ? 1 : 1.5, half = r.height / 2;
+        cv.width = r.width * k; cv.height = r.height * k; g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = 'oklch(.95 .012 235)';
+        for (let i = Math.round(clamp(r.width / 11, 38, 90)); i--;) { const x = Math.random() * r.width, y = Math.random() * half, s = .7 + Math.random() * 1.9; g.globalAlpha = .16 + s * .16; for (const o of [0, half]) { g.beginPath(); g.arc(x, y + o, s, 0, 7); g.fill(); } }
+      };
+      draw(); return onWidth(draw);
+    }
     const set = () => { [w, h] = fit(cv, g); f = Array.from({ length: Math.round(clamp(w / 14, 34, 100)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: .7 + Math.random() * 2, s: .35 + Math.random() * 1.1, d: Math.random() * 6 })); };
     set(); addEventListener('resize', set);
     whileSeen(cv.parentElement, t => {
@@ -204,26 +259,38 @@
   /* ------------------------------------------------------------------ review reel: one row, moves itself, drag it anywhere */
   (function reel() {
     const box = $('#reel'), track = $('.reel-t'), btn = $('#reelP'); if (!box) return;
-    const n = track.children.length;
-    [...track.children].forEach(c => { const k = c.cloneNode(true); k.setAttribute('aria-hidden', 'true'); track.appendChild(k); });
-    let half = 0, x = 0, v = 0, drag = false, last = 0, lt = 0, hover = false, paused = reduce, speed = 0, axis = 0, sx = 0, sy = 0;
-    const size = () => { half = track.children[n].offsetLeft - track.children[0].offsetLeft; };
-    size(); addEventListener('resize', size); D.fonts && D.fonts.ready.then(size);
+    // Every card is moved on its own and loops round to the back once it has left. Only the few near the screen are
+    // live; the rest are parked. (One long moving strip was about 15,000 px wide, far too much for a phone.)
+    const cards = [...track.children], live = new Array(cards.length).fill(null), M = 280;
+    let W = 1, vw = 0, pos = [], x = 0, v = 0, down = false, drag = false, last = 0, lt = 0, sx = 0, sy = 0, hover = false, focus = false, paused = reduce, speed = 0;
+    let shown = null;   // the position last drawn
+    const place = () => { shown = x; cards.forEach((c, i) => {
+      const [l, w] = pos[i], p = (((l + x + w + M) % W) + W) % W - w - M, on = p < vw + M;
+      if (on) { c.style.transform = `translate3d(${(p - l).toFixed(2)}px,0,0)`; if (live[i] !== true) { live[i] = true; c.style.willChange = 'transform'; } }
+      else if (live[i] !== false) { live[i] = false; c.style.willChange = 'auto'; c.style.transform = `translateX(${W * 2}px)`; }
+    }); };
+    const size = () => { vw = box.clientWidth; const a = cards[0].offsetLeft, z = cards[cards.length - 1]; pos = cards.map(c => [c.offsetLeft - a, c.offsetWidth]); W = z.offsetLeft - a + z.offsetWidth + 18; place(); };
+    size(); onWidth(size); D.fonts && D.fonts.ready.then(size);
     const label = () => { btn.textContent = paused ? 'Play' : 'Pause'; btn.setAttribute('aria-pressed', paused); }; label();
     btn.addEventListener('click', () => { paused = !paused; label(); });
     box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hover = true; }); box.addEventListener('pointerleave', () => { hover = false; });
-    box.addEventListener('pointerdown', e => { if (e.button) return; drag = true; last = sx = e.clientX; sy = e.clientY; lt = performance.now(); v = 0; box.setPointerCapture(e.pointerId); box.classList.add('drag'); });
-    box.addEventListener('pointermove', e => { if (!drag) return; const d = e.clientX - last, t = performance.now(); x += d; v = lerp(v, d / Math.max(8, t - lt) * 1000, .45); last = e.clientX; lt = t; });
-    const up = () => { if (!drag) return; drag = false; if (performance.now() - lt > 90) v = 0; box.classList.remove('drag'); };
+    box.addEventListener('focus', () => { focus = box.matches(':focus-visible'); }); box.addEventListener('blur', () => { focus = false; });
+    const grab = e => { drag = true; last = e.clientX; lt = performance.now(); v = 0; box.setPointerCapture(e.pointerId); box.classList.add('drag'); };
+    box.addEventListener('pointerdown', e => { if (e.button) return; down = true; sx = e.clientX; sy = e.clientY; v = 0; if (e.pointerType === 'mouse') grab(e); });
+    box.addEventListener('pointermove', e => {
+      if (!down) return;
+      if (!drag) { const dx = Math.abs(e.clientX - sx); if (dx > 5 && dx > Math.abs(e.clientY - sy)) grab(e); return; }   // a finger going up or down is scrolling the page
+      const d = e.clientX - last, t = performance.now(); x += d; v = lerp(v, d / Math.max(8, t - lt) * 1000, .45); last = e.clientX; lt = t;
+    });
+    const up = () => { down = false; if (!drag) return; drag = false; if (performance.now() - lt > 90) v = 0; box.classList.remove('drag'); };
     box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up); box.addEventListener('dragstart', e => e.preventDefault());
     box.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') v = 1300; else if (e.key === 'ArrowRight') v = -1300; else return; e.preventDefault(); });
     let prev = 0;
     whileSeen(box, t => {
       const dt = Math.min(.05, (t - prev) / 1000 || .016); prev = t;
-      speed = lerp(speed, paused || hover || box.matches(':focus-visible') ? 0 : -46, .05);
+      speed = lerp(speed, paused || hover || focus ? 0 : -46, .05); if (Math.abs(speed) < .5 && (paused || hover || focus)) speed = 0;
       if (!drag) { v *= Math.pow(.045, dt); if (Math.abs(v) < 4) v = 0; x += (v + speed) * dt; }
-      if (half) x = ((x % half) - half) % half;
-      track.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+      x %= W; if (x !== shown) place();
     }, '120px');
   })();
 
@@ -264,18 +331,19 @@
         c+=vec3(.8,.92,1.)*star;al=clamp(max(al,star),0.,1.);
         float edge=smoothstep(1.,.72,u.y);gl_FragColor=vec4(c*edge,al*edge*.9);}`;
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, touch ? fs.replaceAll('/2.6)', '/1.4)') : fs)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return cv.remove();
     gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     const ur = gl.getUniformLocation(p, 'r'), ut = gl.getUniformLocation(p, 't');
-    const size = () => { const r = cv.getBoundingClientRect(), k = Math.min(1, 1100 / r.width); cv.width = r.width * k; cv.height = r.height * k; gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(ur, cv.width, cv.height); };
-    size(); addEventListener('resize', size);
+    const size = () => { const r = cv.getBoundingClientRect(), k = Math.min(1, 1100 / r.width) * (touch ? .55 : 1); cv.width = r.width * k; cv.height = r.height * k; gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(ur, cv.width, cv.height); };
+    size(); onWidth(size);
     const paint = t => { gl.uniform1f(ut, t / 1000); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-    if (reduce) paint(20000); else whileSeen(cv, paint);
+    let skip = false;   // half the frames on touch: the curtains move too slowly for anyone to tell
+    if (reduce) paint(20000); else whileSeen(cv, t => { if (touch && (skip = !skip)) return; paint(t); });
   })();
 
   // a few more, slower particles so the drift fills the whole footer
   const fx = $('.footfx');
-  if (fx && !reduce) for (let i = 0; i < 26; i++) { const d = D.createElement('div'); d.className = 'dot'; d.style.cssText = `left:${2 + Math.random() * 96}%;animation-duration:${(11 + Math.random() * 12).toFixed(1)}s;animation-delay:${(-Math.random() * 22).toFixed(1)}s`; fx.appendChild(d); }
+  if (fx && !reduce) for (let i = 0; i < (touch ? 8 : 26); i++) { const d = D.createElement('div'); d.className = 'dot'; d.style.cssText = `left:${2 + Math.random() * 96}%;animation-duration:${(11 + Math.random() * 12).toFixed(1)}s;animation-delay:${(-Math.random() * 22).toFixed(1)}s`; fx.appendChild(d); }
 })();

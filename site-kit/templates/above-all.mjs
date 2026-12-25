@@ -62,6 +62,7 @@ export default function render(c) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap">
 <link rel="preload" as="image" href="assets/photos/hero.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/photos/hero-fg.webp">
+<script>if(matchMedia("(any-pointer:coarse)").matches)document.documentElement.classList.add("touch")</script>
 <link rel="stylesheet" href="_shared/premium2.css">
 <link rel="stylesheet" href="above-all.css">
 <noscript><style>.ld,.mbar{display:none!important}[data-reveal]{opacity:1!important;transform:none!important}html.loading{overflow:auto!important}.hero-h1,.hero-in>*{opacity:1!important;transform:none!important}</style></noscript>
@@ -152,14 +153,14 @@ export default function render(c) {
 
 <section class="w w2">
   <div class="w2-photo" data-p="through">
-    <img src="assets/photos/deck-open.webp" alt="An Above All crew with the old boards opened up on a roof, checking the wood underneath" width="1900" height="1268" loading="lazy">
+    <img src="assets/photos/deck-open.webp" alt="An Above All crew with the old boards opened up on a roof, checking the wood underneath" width="1900" height="1268" loading="lazy" decoding="async">
     <svg viewBox="0 0 1900 1268" aria-hidden="true"><path class="ring" pathLength="1" d="M905 610C1010 520 1260 470 1500 470c260 0 350 70 330 150-24 96-250 150-480 172-250 24-480 10-500-70-10-50 40-120 160-160"/></svg>
     <p class="w2-tag">Nobody can quote this part from the driveway.</p>
   </div>
   <div class="wrap w2-g" id="${w2.id}">
     ${head(w2, 1)}
     ${paras(w2)}
-    <figure class="w2-new" data-p="in"><img src="assets/photos/deck-new.webp" alt="Three crew members fitting new sheathing over the old deck" width="1426" height="950" loading="lazy"><figcaption>New sheathing going on. You approve the price before we get to this part.</figcaption></figure>
+    <figure class="w2-new" data-p="in"><img src="assets/photos/deck-new.webp" alt="Three crew members fitting new sheathing over the old deck" width="1426" height="950" loading="lazy" decoding="async"><figcaption>New sheathing going on. You approve the price before we get to this part.</figcaption></figure>
     ${voices(w2, 'stack')}
   </div>
 </section>
@@ -168,7 +169,7 @@ export default function render(c) {
   <div class="wrap w3-top">${head(w3, 2)}${paras(w3)}</div>
   <div class="yard" id="yard" data-p="pin">
     <div class="yard-pin">
-      <img class="yard-lawn" src="assets/photos/lawn.webp" alt="A Winnipeg home with a clean front lawn, re-roofed by Above All" width="1920" height="1280" loading="lazy">
+      <img class="yard-lawn" src="assets/photos/lawn.webp" alt="A Winnipeg home with a clean front lawn, re-roofed by Above All" width="1920" height="1280" loading="lazy" decoding="async">
       <div class="yard-end"><h4>${w3.yard.h}</h4><p>${w3.yard.p}</p></div>
       ${w3.yard.clips.map((k, i) => `<figure class="cover" style="--i:${i}">${video(k[0], 1080, 1180, k[2], 'loop')}<figcaption>${k[1]}</figcaption></figure>`).join('\n      ')}
     </div>
@@ -179,10 +180,10 @@ export default function render(c) {
 <section class="w w4 night" id="${w4.id}">
   <div class="climb" id="climb" data-p="pin">
     <div class="climb-pin">
-      <div class="shot s1"><div class="box" style="--r:1.5"><img src="assets/photos/rise-1.webp" alt="A stone house seen from the driveway. Only the edge of the roof is visible." width="1920" height="1280" loading="lazy"></div></div>
-      <div class="shot s2"><div class="box" style="--r:1.3333"><img src="assets/photos/rise-2.webp" alt="The same house from ridge height, showing the hips, ridge cap and vents" width="1920" height="1440" loading="lazy">
+      <div class="shot s1"><div class="box" style="--r:1.5"><img src="assets/photos/rise-1.webp" alt="A stone house seen from the driveway. Only the edge of the roof is visible." width="1920" height="1280" loading="lazy" decoding="async"></div></div>
+      <div class="shot s2"><div class="box" style="--r:1.3333"><img src="assets/photos/rise-2.webp" alt="The same house from ridge height, showing the hips, ridge cap and vents" width="1920" height="1440" loading="lazy" decoding="async">
         <span class="pin" style="left:51.5%;top:39%">Hip and ridge caps</span><span class="pin" style="left:27%;top:62%">Courses that run straight</span></div></div>
-      <div class="shot s3"><div class="box" style="--r:1.3333"><img src="assets/photos/rise-3.webp" alt="The whole finished roof seen from directly above" width="1920" height="1440" loading="lazy">
+      <div class="shot s3"><div class="box" style="--r:1.3333"><img src="assets/photos/rise-3.webp" alt="The whole finished roof seen from directly above" width="1920" height="1440" loading="lazy" decoding="async">
         <span class="pin" style="left:34%;top:43%">Valleys, where most leaks begin</span><span class="pin" style="left:76%;top:46%">Every vent accounted for</span></div></div>
       <div class="climb-shade"></div>
       <div class="climb-head">${head(w4, 3)}</div>
@@ -219,7 +220,7 @@ export default function render(c) {
   </div>
   <div class="day" data-p="in">
     ${[0, 2].map(k => `<div class="day-g">
-      ${w6.strip.slice(k, k + 2).map((d, i) => `<figure style="--i:${k + i}"><div><img src="assets/photos/${d[1]}.webp" alt="${d[2]}" width="840" height="1016" loading="lazy"></div><figcaption>${d[0]}</figcaption></figure>`).join('')}
+      ${w6.strip.slice(k, k + 2).map((d, i) => `<figure style="--i:${k + i}"><div><img src="assets/photos/${d[1]}.webp" alt="${d[2]}" width="840" height="1016" loading="lazy" decoding="async"></div><figcaption>${d[0]}</figcaption></figure>`).join('')}
       <p class="day-key">${k ? 'Covered' : 'Open: a few hours to a day'}</p>
     </div>`).join('\n    ')}
   </div>
@@ -235,7 +236,7 @@ export default function render(c) {
     </header>
     <div class="w7-g">
       ${paras(w7)}
-      <figure class="crew"><div class="crew-r">${[1, 2, 3, 4].map(n => `<img src="assets/photos/crew-${n}.webp" alt="Above All crew member on the job" width="800" height="1000" loading="lazy" data-reveal style="--d:${n * 80}ms">`).join('')}</div><figcaption>${w7.crewCap}</figcaption></figure>
+      <figure class="crew"><div class="crew-r">${[1, 2, 3, 4].map(n => `<img src="assets/photos/crew-${n}.webp" alt="Above All crew member on the job" width="800" height="1000" loading="lazy" decoding="async" data-reveal style="--d:${n * 80}ms">`).join('')}</div><figcaption>${w7.crewCap}</figcaption></figure>
     </div>
     ${voices(w7)}
     <div class="ask">
@@ -260,7 +261,7 @@ export default function render(c) {
 <section class="creds">
   <div class="wrap creds-g">
     <h2 data-reveal>${c.creds.h}</h2>
-    <ul>${c.creds.list.map(b => `<li data-reveal><img src="assets/brand/${b[0]}" alt="${esc(b[1])}" loading="lazy"><span>${esc(b[1])}</span></li>`).join('')}</ul>
+    <ul>${c.creds.list.map(b => `<li data-reveal><img src="assets/brand/${b[0]}" alt="${esc(b[1])}" loading="lazy" decoding="async"><span>${esc(b[1])}</span></li>`).join('')}</ul>
   </div>
 </section>
 
@@ -268,8 +269,8 @@ export default function render(c) {
   <div class="wrap">
     <h2 class="sec-h" data-reveal>${c.services.h}</h2>
     <div class="svc-g">
-      <ul class="svc-l">${c.services.rows.map((s, i) => `<li><a href="#quote" data-svc="${i}" data-pick="${esc(s[0])}"><h3>${s[0]}</h3><p>${s[1]}</p><img src="assets/photos/${s[2]}.webp" alt="" loading="lazy"></a></li>`).join('')}</ul>
-      <div class="svc-v" aria-hidden="true">${c.services.rows.map((s, i) => `<img src="assets/photos/${s[2]}.webp" alt="" loading="lazy" class="${i ? '' : 'on'}">`).join('')}</div>
+      <ul class="svc-l">${c.services.rows.map((s, i) => `<li><a href="#quote" data-svc="${i}" data-pick="${esc(s[0])}"><h3>${s[0]}</h3><p>${s[1]}</p><img src="assets/photos/${s[2]}.webp" alt="" loading="lazy" decoding="async"></a></li>`).join('')}</ul>
+      <div class="svc-v" aria-hidden="true">${c.services.rows.map((s, i) => `<img src="assets/photos/${s[2]}.webp" alt="" loading="lazy" decoding="async" class="${i ? '' : 'on'}">`).join('')}</div>
     </div>
   </div>
 </section>
@@ -286,7 +287,7 @@ export default function render(c) {
 </section>
 
 <section class="quote night" id="quote">
-  <div class="quote-ph" data-p="through"><img src="assets/photos/table.webp" alt="An Above All advisor going over a quote with a couple at their kitchen counter" width="1280" height="720" loading="lazy"></div>
+  <div class="quote-ph" data-p="through"><img src="assets/photos/table.webp" alt="An Above All advisor going over a quote with a couple at their kitchen counter" width="1280" height="720" loading="lazy" decoding="async"></div>
   <div class="wrap quote-g">
     <div class="quote-c">
       <h2 class="sec-h" data-reveal>${c.offer.h}</h2>
@@ -337,8 +338,8 @@ export default function render(c) {
   <canvas class="aur" id="aur" aria-hidden="true"></canvas>
   <div class="wrap foot-in">
     <div class="foot-top">
-      <img class="foot-logo" src="assets/brand/logo-reversed.png" alt="Above All Roofing &amp; Exteriors" width="900" height="172" loading="lazy">
-      <img class="foot-tag" src="assets/brand/tagline-reversed.png" alt="Everything’s easier with us!" loading="lazy">
+      <img class="foot-logo" src="assets/brand/logo-reversed.png" alt="Above All Roofing &amp; Exteriors" width="900" height="172" loading="lazy" decoding="async">
+      <img class="foot-tag" src="assets/brand/tagline-reversed.png" alt="Everything’s easier with us!" loading="lazy" decoding="async">
     </div>
     <div class="foot-g">
       <div><a class="foot-tel" href="tel:${c.tel}">${c.phone}</a><p>${c.address.line}, ${c.address.city} ${c.address.post}<br>${c.hours}</p></div>
@@ -351,9 +352,10 @@ export default function render(c) {
 
 <div class="mbar" id="mbar"><a href="tel:${c.tel}">Call</a><a href="#quote">Get my free quote</a></div>
 
-<script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
-<script src="_shared/premium2.js"></script>
-<script src="above-all.js"></script>
+<script>
+/* phones and tablets use their own native scrolling: the smooth-scroll library is only for a mouse wheel */
+(document.documentElement.classList.contains("touch")?[]:["https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"]).concat("_shared/premium2.js","above-all.js").forEach(function(u){var s=document.createElement("script");s.src=u;s.async=false;document.body.appendChild(s)});
+</script>
 </body>
 </html>`;
 }
